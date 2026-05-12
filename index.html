@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farming Sim 1.0 - Supreme Masterpiece</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <canvas id="game-canvas"></canvas>
+    <div id="ui-layer">
+        <div id="hud">
+            <div class="hud-box">💰 <span id="ui-money">0</span></div>
+            <div class="hud-box">
+                <div id="stamina-bar" style="width:100px;height:15px;background:#333;border:2px solid #000;">
+                    <div id="stamina-fill" style="width:100%;height:100%;background:#2ecc71;transition:0.3s;"></div>
+                </div>
+            </div>
+            <div class="hud-box">⌚ <span id="ui-time">00:00</span></div>
+            <div class="hud-box"><span id="ui-season-icon">🌸</span> <span id="ui-season">Spring</span></div>
+            <div class="hud-box">✨ LVL <span id="ui-lvl">1</span></div>
+            <div id="buff-display"></div>
+        </div>
+        <div id="nav-hints">
+            <button class="nav-btn" id="btn-g">🏡 GARDEN <span class="hotkey">G</span></button>
+            <button class="nav-btn" id="btn-f">🏪 SHOP <span class="hotkey">F</span></button>
+            <button class="nav-btn" id="btn-h">⚖️ MARKET <span class="hotkey">H</span></button>
+            <button class="nav-btn" id="btn-p">🌟 SKILLS <span class="hotkey">P</span></button>
+            <button class="nav-btn" id="btn-j">📖 JOURNAL <span class="hotkey">J</span></button>
+        </div>
+        <div id="interaction-layer">
+            <div id="interaction-container">
+                <div id="interaction-tooltip" class="hidden"></div>
+            </div>
+            <div id="inventory">
+                <div id="hotbar-slots"></div>
+            </div>
+        </div>
+    </div>
+    <div id="shop-menu" class="modal">
+        <div class="modal-content">
+            <h2 style="font-size:20px;color:#f1c40f;margin-bottom:20px;">🏪 PREMIUM SEED SHOP</h2>
+            <div id="shop-items" class="grid-container"></div>
+            <button class="btn-primary close-btn" id="close-shop">EXIT [ESC]</button>
+        </div>
+    </div>
+    <div id="sell-menu" class="modal">
+        <div class="modal-content">
+            <h2 style="font-size:20px;color:#f1c40f;margin-bottom:20px;">⚖️ GLOBAL MARKET</h2>
+            <div id="sell-items" class="grid-container"></div>
+            <button class="btn-primary close-btn" id="close-sell">EXIT [ESC]</button>
+        </div>
+    </div>
+    <div id="skill-menu" class="modal">
+        <div class="modal-content">
+            <h2 style="font-size:20px;color:#f1c40f;margin-bottom:20px;">🌟 SKILL TREE</h2>
+            <p style="margin-bottom:20px;">Level: <span id="sk-lvl">1</span> | SP: <span id="sk-sp">0</span></p>
+            <div id="skill-items" class="grid-container"></div>
+            <button class="btn-primary close-btn" id="close-skill">EXIT [ESC]</button>
+        </div>
+    </div>
+    <div id="journal-menu" class="modal">
+        <div class="modal-content">
+            <h2 style="font-size:20px;color:#f1c40f;margin-bottom:20px;">📖 FIELD JOURNAL</h2>
+            <div id="journal-content" class="grid-container"></div>
+            <button class="btn-primary close-btn" id="close-journal">EXIT [ESC]</button>
+        </div>
+    </div>
+    <div id="start-screen">
+        <div class="title-content">
+            <h1>FARMING SIM 1.0</h1>
+            <p style="font-size:12px;color:#f1c40f;margin-bottom:10px;">SUPREME MASTERPIECE</p>
+            <p style="font-size:10px;color:#888;margin-bottom:40px;">Author: Rahman CH | Game 1.0 HTML Based</p>
+            <button class="btn-primary" id="btn-start">START EXPEDITION</button>
+        </div>
+    </div>
+    <script src="js/core/AudioEngine.js"></script>
+    <script src="js/data/Constants.js"></script>
+    <script src="js/core/GameEngine.js"></script>
+    <script src="js/main.js"></script>
+</body>
+
+</html>

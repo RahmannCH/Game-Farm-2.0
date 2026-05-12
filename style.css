@@ -1,0 +1,204 @@
+:root {
+    --primary-bg: #1a1a1a;
+    --secondary-bg: #2d2d2d;
+    --accent-color: #4caf50;
+    --text-color: #e0e0e0;
+    --hud-bg: rgba(0, 0, 0, 0.8);
+    --gold: #ffd700;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--primary-bg);
+    color: var(--text-color);
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* HUD Styling */
+#hud {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 25px;
+    background: var(--hud-bg);
+    border-bottom: 2px solid var(--accent-color);
+    z-index: 100;
+}
+
+.hud-item {
+    font-weight: bold;
+    font-size: 1.1rem;
+    color: var(--gold);
+    text-shadow: 1px 1px 2px black;
+}
+
+/* World View */
+#world-view {
+    flex-grow: 1;
+    position: relative;
+    background: #2e7d32; /* Grass color placeholder */
+    background-image: radial-gradient(#388e3c 1px, transparent 1px);
+    background-size: 40px 40px;
+    overflow: auto;
+}
+
+/* Hotbar Styling */
+#hotbar {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    padding: 15px;
+    background: var(--hud-bg);
+    border-top: 2px solid var(--accent-color);
+}
+
+.hotbar-slot {
+    padding: 10px 20px;
+    background: var(--secondary-bg);
+    border: 2px solid #555;
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border-radius: 5px;
+}
+
+.hotbar-slot:hover {
+    background: var(--accent-color);
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+/* Notifications */
+#notification-area {
+    position: fixed;
+    bottom: 100px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 200;
+}
+
+.notif-toast {
+    background: rgba(0,0,0,0.85);
+    border-left: 4px solid var(--accent-color);
+    padding: 12px 20px;
+    border-radius: 4px;
+    animation: slideIn 0.3s ease-out;
+    font-size: 0.9rem;
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+
+/* Overlays & Popups */
+#overlay-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 300;
+}
+
+.popup {
+    background: var(--secondary-bg);
+    padding: 30px;
+    border-radius: 10px;
+    border: 3px solid var(--accent-color);
+    min-width: 400px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.5);
+    text-align: center;
+}
+
+.popup h2 {
+    margin-bottom: 20px;
+    color: var(--gold);
+}
+
+.market-info {
+    background: rgba(0,0,0,0.3);
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.actions button {
+    padding: 12px;
+    background: #444;
+    border: none;
+    color: white;
+    cursor: pointer;
+    border-radius: 5px;
+    font-size: 1rem;
+}
+
+.actions button:hover {
+    background: var(--accent-color);
+}
+
+#close-popup {
+    background: #c62828 !important;
+    margin-top: 10px;
+}
+
+/* Entity Styling */
+.player-sprite {
+    background: var(--gold);
+    border-radius: 50%;
+    border: 3px solid #000;
+    z-index: 10;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+.tree-entity {
+    width: 64px;
+    height: 80px;
+    background: #5d4037; /* Trunk color placeholder */
+    border-radius: 10px 10px 0 0;
+    display: flex;
+    justify-content: center;
+    transition: all 0.5s ease;
+}
+
+.tree-stage-seedling { transform: scale(0.4); background: #8bc34a; }
+.tree-stage-young { transform: scale(0.7); background: #4caf50; }
+.tree-stage-mature { transform: scale(1.0); background: #2e7d32; }
+.tree-stage-harvestable { background: #1b5e20; border: 2px solid var(--gold); }
+
+.tree-label {
+    position: absolute;
+    top: -25px;
+    background: rgba(0,0,0,0.6);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.7rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
