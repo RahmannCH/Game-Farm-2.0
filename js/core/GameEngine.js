@@ -32,39 +32,65 @@ class Game {
             { t: 'crate', x: 2265, y: 758, w: 25, h: 20 }, { t: 'crate', x: 2265, y: 1758, w: 25, h: 20 },
             { t: 'barrel', x: 2695, y: 745, w: 22, h: 20 }, { t: 'barrel', x: 2695, y: 1745, w: 22, h: 20 },
         ].forEach(o => this.orn.push(o));
-        this.traders = [{ x: 4000, y: 1510, vx: 0, t: 'rose', st: 0, wt: 0 }];
-        this.npcs = [{ t: 'capy', x: 400, y: 400, vx: 0, vy: 0, wt: 0 }, { t: 'cat', x: 2250, y: 550, vx: 0, vy: 0, wt: 0 }];
+        this.orn.push({ t: 'campfire', x: 680, y: 760, w: 40, h: 30 });
+        this.npcMgr = new NpcManager(this);
+        this.hitstop = 0; this.irisActive = false; this.isEndDay = false;
         this.colliders = [
             { x: 2300, y: 350, w: 400, h: 400, id: 'shop' }, { x: 2300, y: 1350, w: 400, h: 400, id: 'market' },
             { x: 200, y: 180, w: 600, h: 20 }, { x: 200, y: 780, w: 600, h: 20 }, { x: 180, y: 200, w: 20, h: 600 }, { x: 780, y: 180, w: 20, h: 250 }, { x: 780, y: 530, w: 20, h: 250 }, { x: 2180, y: 460, w: 40, h: 40 }
         ];
-        this.keys = {}; window.addEventListener('keydown', e => {
-            if (e.code && (e.code === 'Space' || e.code.startsWith('Arrow'))) { e.preventDefault(); window.focus(); }
+        this.keys = {};
+        window.addEventListener('keydown', e => {
+            const isModalOpen = document.querySelector('.modal.active') || document.getElementById('summary-overlay');
+            if (isModalOpen) {
+                if (e.code === 'Escape') {
+                    this.cls();
+                    const so = document.getElementById('summary-overlay');
+                    if (so) so.querySelector('#btn-next') && so.querySelector('#btn-next').click();
+                }
+                return;
+            }
+            if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
             if (!this.keys[e.code]) {
                 this.keys[e.code] = true;
-                if (e.code === 'Space' && !(this.sel === 'hoe' && Inv.hoeL > 1)) this.act();
-                if (e.code === 'Escape') this.cls();
+                if (e.code === 'Space' && !(this.sel === 'hoe' && Inv.hoeL > 1) && !(this.sel === 'water' && Inv.waterL >= 2)) this.act();
+                if (e.code === 'Escape') this.oSet();
                 if (e.code === 'KeyQ') this.dropItem();
-                if (e.code === 'KeyP') { this.cls(); this.oSk(); }
-                if (e.code === 'KeyJ') { this.cls(); this.oJ(); }
-                if (e.code === 'KeyG') this.tp(500, 500); if (e.code === 'KeyF') this.tp(2200, 510); if (e.code === 'KeyH') this.tp(2200, 1510);
+                if (e.code === 'KeyP') this.oSk();
+                if (e.code === 'KeyJ') this.oJ();
+                if (e.code === 'KeyG') this.tp(500, 500);
+                if (e.code === 'KeyF') this.tp(2200, 510);
+                if (e.code === 'KeyH') this.tp(2200, 1510);
                 if (e.key >= '1' && e.key <= '9') { const hb = this.getHB(); if (hb[e.key - 1]) { this.sel = hb[e.key - 1]; synth.btn(); this.hud(); } }
             }
         });
         window.addEventListener('keyup', e => {
-            if (e.code === 'Space' && this.sel === 'hoe' && Inv.hoeL > 1) { this.chargePerf = (this.charge >= 0.7 && this.charge <= 0.9); this.act(); this.charge = 0; this.chargePerf = false; this.chargeDir = 1; }
             this.keys[e.code] = false;
+            const isModalOpen = document.querySelector('.modal.active') || document.getElementById('summary-overlay');
+            if (isModalOpen) return;
+            if (e.code === 'Space' && this.sel === 'hoe' && Inv.hoeL > 1) { this.chargePerf = (this.charge >= 0.7 && this.charge <= 0.9); this.act(); this.charge = 0; this.chargePerf = false; this.chargeDir = 1; }
+            if (e.code === 'Space' && this.sel === 'water' && Inv.waterL >= 2) { this.actWaterAoE(); }
         });
         window.addEventListener('wheel', e => {
-            if (document.querySelector('.modal.active')) return;
+            const isModalOpen = document.querySelector('.modal.active') || document.getElementById('summary-overlay');
+            if (isModalOpen) return;
             const hb = this.getHB(); let i = hb.indexOf(this.sel);
             if (e.deltaY > 0) i = (i + 1) % hb.length; else i = (i - 1 + hb.length) % hb.length;
             this.sel = hb[i]; synth.btn(); this.hud();
         }, { passive: false });
+        window.addEventListener('mousedown', e => {
+            const isModalOpen = document.querySelector('.modal.active') || document.getElementById('summary-overlay');
+            if (isModalOpen) return;
+            if (e.target === this.cvs) window.focus();
+        });
         document.getElementById('btn-g').onclick = () => this.tp(500, 500); document.getElementById('btn-f').onclick = () => this.tp(2200, 510); document.getElementById('btn-h').onclick = () => this.tp(2200, 1510);
         document.getElementById('btn-p').onclick = () => this.oSk();
         document.getElementById('btn-j').onclick = () => this.oJ();
         document.getElementById('close-shop').onclick = () => this.cls(); document.getElementById('close-sell').onclick = () => this.cls(); document.getElementById('close-skill').onclick = () => this.cls(); document.getElementById('close-journal').onclick = () => this.cls();
+        document.getElementById('close-cooking').onclick = () => this.cls();
+        document.getElementById('close-settings').onclick = () => this.cls();
+        document.getElementById('btn-victory-close').onclick = () => { document.getElementById('victory-screen').classList.add('hidden'); };
+        this._initSettingsSliders();
         this.tt = document.getElementById('interaction-tooltip'); this.started = true;
     }
     resize() { this.cw = window.innerWidth; this.ch = window.innerHeight; this.cvs.width = this.cw; this.cvs.height = this.ch; this.ctx.imageSmoothingEnabled = false; if (!this.lCvs) { this.lCvs = document.createElement('canvas'); this.lCtx = this.lCvs.getContext('2d'); } this.lCvs.width = this.cw; this.lCvs.height = this.ch; }
@@ -75,9 +101,10 @@ class Game {
             if (Inv.s[k] > 0) a.push('seed_' + k);
             if (Inv.f[k][1] + Inv.f[k][2] + Inv.f[k][3] > 0) a.push('fruit_' + k);
         });
+        Object.keys(RECIPES).forEach(k => { if ((Inv.cooked[k] || 0) > 0) a.push('cooked_' + k); });
         return a;
     }
-    cls() { window.focus(); synth.btn(); document.querySelectorAll('.modal').forEach(m => m.classList.remove('active')); }
+    cls() { synth.btn(); document.querySelectorAll('.modal').forEach(m => m.classList.remove('active')); }
     tp(x, y) { window.focus(); synth.tp(); this.px = x; this.py = y; this.cls(); this.keys = {}; }
     txt(t, x, y, c) { this.ftx.push({ t, x, y, c, l: 1, oy: y }); }
     prt(x, y, c, type = 'norm') { for (let i = 0; i < 15; i++) { let vx = (Math.random() - .5) * 200, vy = (Math.random() - .5) * 200, s = 2 + Math.random() * 4; if (type === 'dust') { vx = (Math.random() - .5) * 50; vy = (Math.random() - .5) * 50; s = 1 + Math.random() * 2; } else if (type === 'water') { vy = -50 - Math.random() * 100; vx = (Math.random() - .5) * 100; } else if (type === 'leaf') { vy = -100 - Math.random() * 150; vx = (Math.random() - .5) * 150; s = 3 + Math.random() * 5; } this.pts.push({ x, y, vx, vy, c, l: 1, s, type }); } }
@@ -95,7 +122,10 @@ class Game {
             if (!Inv.wellUsed) { Inv.st = Math.min(100, Inv.st + 15); Inv.wellUsed = true; synth.drink(); this.txt('+15⚡ REFRESHED', this.px, this.py - 60, '#3498db'); this.hud(); Inv.save(); }
             else { this.txt('COME BACK TOMORROW', this.px, this.py - 60, '#7f8c8d'); synth.err(); } return;
         }
-        for (let o of this.orn) { if (o.t === 'tree' && Math.hypot(this.px - o.x, this.py - o.y) < 65) { o.shk = 1.0; synth.treeshake(); if (Math.random() < 0.1) { const dr = Math.random() < 0.5 ? 'branch' : 'wildFruit'; Inv.items[dr]++; Inv.save(); this.txt(`+1 ${ITEMS[dr].i} ${ITEMS[dr].n}`, o.x, o.y - 80, '#a0d468'); this.prt(o.x, o.y - 40, '#8BC34A', 'leaf'); this.hud(); } else { this.txt('🌿 Nothing...', o.x, o.y - 60, '#a0d468'); } return; } }
+        for (let o of this.orn) {
+            if (o.t === 'tree' && Math.hypot(this.px - o.x, this.py - o.y) < 65) { o.shk = 1.0; synth.treeshake(); if (Math.random() < 0.1) { const dr = Math.random() < 0.5 ? 'branch' : 'wildFruit'; Inv.items[dr]++; Inv.save(); this.txt(`+1 ${ITEMS[dr].i} ${ITEMS[dr].n}`, o.x, o.y - 80, '#a0d468'); this.prt(o.x, o.y - 40, '#8BC34A', 'leaf'); this.hud(); } else { this.txt('🌿 Nothing...', o.x, o.y - 60, '#a0d468'); } return; }
+            if (o.t === 'campfire' && Math.hypot(this.px - o.x, this.py - o.y) < 70) { this.oC(); return; }
+        }
         if (this.px > 2200 && this.px < 2350 && this.py > 450 && this.py < 570) { this.oS(); return; }
         if (this.px > 2200 && this.px < 2350 && this.py > 1450 && this.py < 1570) { this.oM(); return; }
         if (Math.hypot(this.px - 780, this.py - 480) < 80) { this.go = !this.go; synth.btn(); this.txt(this.go ? "OPEN" : "LOCKED", 780, 450, "#f1c40f"); return; }
@@ -107,17 +137,17 @@ class Game {
                 else { this.txt(`NEED ${q.qt} ${q.ql === 3 ? 'GOLD' : (q.ql === 2 ? 'SILVER' : '')} ${CROPS[q.t].n}`, 2200, 420, '#e74c3c'); synth.err(); }
             } return;
         }
-        const capy = this.npcs.find(n => n.t === 'capy'); if (Math.hypot(this.px - capy.x, this.py - capy.y) < 60) {
+        const capy = this.npcMgr.npcs.find(n => n.t === 'capy'); if (Math.hypot(this.px - capy.x, this.py - capy.y) < 60) {
             if (Inv.petSt === 0 && Object.keys(CROPS).some(k => Inv.f[k][1] > 0)) {
                 const k = Object.keys(CROPS).find(k => Inv.f[k][1] > 0); Inv.f[k][1]--; Inv.petSt = 1; synth.pop(); this.txt("HELPER ACTIVE!", this.px, this.py - 50, '#f1c40f'); this.hud(); return;
             } return;
         }
-        const cat = this.npcs.find(n => n.t === 'cat');
+        const cat = this.npcMgr.npcs.find(n => n.t === 'cat');
         if (Math.hypot(this.px - cat.x, this.py - cat.y) < 60) {
             if (!Inv.luckyDay) { Inv.luckyDay = true; synth.chime(); this.txt('🍀 LUCKY DAY!', cat.x, cat.y - 50, '#f1c40f'); this.txt('+10% GOLD CHANCE', cat.x, cat.y - 72, '#2ecc71'); this.hud(); Inv.save(); }
             else { this.txt('ALREADY BLESSED!', cat.x, cat.y - 50, '#bdc3c7'); synth.err(); } return;
         }
-        const tr = this.traders[0]; if (tr.st === 1 && Math.hypot(this.px - tr.x, this.py - tr.y) < 80) {
+        const tr = this.npcMgr.traders[0]; if (tr.st === 1 && Math.hypot(this.px - tr.x, this.py - tr.y) < 80) {
             const q = Inv.f[tr.t][1] + Inv.f[tr.t][2] + Inv.f[tr.t][3]; if (q > 0) { const p = (CROPS[tr.t].sp * 1.5 * (Inv.sk.hg ? 1.1 : 1)) | 0; Inv.m += p * q; Inv.lifetimeMoney += p * q; Inv.sold += p * q; Inv.f[tr.t] = { 1: 0, 2: 0, 3: 0, a: Inv.f[tr.t].a }; Inv.addExp(20); Inv.toyibTrust++; if (Inv.toyibTrust === 5) { this.txt('TRUST LV2! DISCOUNT!', this.px, this.py - 90, '#f1c40f'); synth.chime(); } synth.sell(); this.txt(`+${p * q}g`, this.px, this.py - 60, '#f1c40f'); this.hud(); } else synth.err(); return;
         }
         for (let m of this.machines) {
@@ -168,7 +198,7 @@ class Game {
                         if (p.p && p.p.s >= 3) {
                             const goldChance = (Inv.sk.gt ? 0.45 : 0.3) + (Inv.luckyDay ? 0.1 : 0);
                             let q = 1; if (p.wh >= 3 && p.hl > 0.5 && Math.random() < goldChance) q = 3; else if (p.wh >= 1 && p.hl > 0.2 && Math.random() < 0.5) q = 2;
-                            let amt = 1; if (this.chargePerf) { amt = 2; synth.pop(); this.txt('PERFECT!', t.x, t.y - 80, '#f1c40f'); Inv.addExp(20); }
+                            let amt = 1; if (this.chargePerf) { amt = 2; synth.pop(); this.txt('PERFECT!', t.x, t.y - 80, '#f1c40f'); Inv.addExp(20); this.hitstop = 0.05; }
                             Inv.f[p.p.t][q] += amt; Inv.st -= 4; Inv.addExp(10); Inv.lifetimeCrops += amt;
                             Inv.hoeUses++; const np = Math.min(5, (Inv.hoeUses / 50) | 0); if (np > Inv.hoeProficiency) { Inv.hoeProficiency = np; this.txt('HOE MASTERY UP! ⛒️', t.x, t.y - 100, '#f39c12'); synth.levelUp(); }
                             synth.harvest(); if (q > 1) synth.chime(); this.cam.sh = 10;
@@ -192,12 +222,24 @@ class Game {
                     break;
                 }
             }
-            if (!hit && !actDone && this.sel.startsWith('fruit_')) {
-                const ck = this.sel.slice(6);
-                if (CROPS[ck] && (Inv.f[ck][1] + Inv.f[ck][2] + Inv.f[ck][3]) > 0) {
-                    let q = 0; if (Inv.f[ck][1] > 0) { Inv.f[ck][1]--; q = 1; } else if (Inv.f[ck][2] > 0) { Inv.f[ck][2]--; q = 2; } else { Inv.f[ck][3]--; q = 3; }
-                    Inv.st = Math.min(100, Inv.st + 5 + q); Inv.addExp(3); synth.drink();
-                    this.txt(`+${5 + q}⚡ EATEN`, this.px, this.py - 60, '#2ecc71'); this.prt(this.px, this.py - 20, CROPS[ck].c, 'leaf'); this.hud(); actDone = true;
+            if (!hit && !actDone && (this.sel.startsWith('fruit_') || this.sel.startsWith('cooked_'))) {
+                if (this.sel.startsWith('cooked_')) {
+                    const rk = this.sel.slice(7);
+                    if (RECIPES[rk] && Inv.cooked[rk] > 0) {
+                        Inv.cooked[rk]--;
+                        Inv.st = Math.min(100, Inv.st + RECIPES[rk].stamina);
+                        if (RECIPES[rk].buff) { Inv.activeBuff = RECIPES[rk].buff; Inv.buffTimer = RECIPES[rk].buffDur; }
+                        synth.drink(); synth.chime();
+                        this.txt(`+${RECIPES[rk].stamina}⚡ ${RECIPES[rk].n}`, this.px, this.py - 60, '#2ecc71');
+                        this.prt(this.px, this.py - 20, '#f1c40f', 'leaf'); this.hud(); actDone = true;
+                    }
+                } else {
+                    const ck = this.sel.slice(6);
+                    if (CROPS[ck] && (Inv.f[ck][1] + Inv.f[ck][2] + Inv.f[ck][3]) > 0) {
+                        let q = 0; if (Inv.f[ck][1] > 0) { Inv.f[ck][1]--; q = 1; } else if (Inv.f[ck][2] > 0) { Inv.f[ck][2]--; q = 2; } else { Inv.f[ck][3]--; q = 3; }
+                        Inv.st = Math.min(100, Inv.st + 5 + q); Inv.addExp(3); synth.drink();
+                        this.txt(`+${5 + q}⚡ EATEN`, this.px, this.py - 60, '#2ecc71'); this.prt(this.px, this.py - 20, CROPS[ck].c, 'leaf'); this.hud(); actDone = true;
+                    }
                 }
             }
             if (!hit && !actDone) {
@@ -239,6 +281,22 @@ class Game {
             }));
         }
 
+        if (Inv.waterL < 2) {
+            c.appendChild(mkCard('🪣 COPPER WATERING CAN', `💰800 | AoE 3-Plot Water | Have: 💰${Inv.m}`, 'UPGRADE', () => {
+                if (parseInt(Inv.m) >= 800) { Inv.m = parseInt(Inv.m) - 800; Inv.waterL = 2; synth.chime(); Inv.save(); self.hud(); self.renderShop(); self.txt('+COPPER CAN!', self.px, self.py - 70, '#3498db'); }
+                else { synth.err(); self.txt('NOT ENOUGH GOLD!', self.px, self.py - 70, '#e74c3c'); }
+            }));
+        }
+
+        if (!Inv.villaPurchased) {
+            c.appendChild(mkCard('🏡 VILLA DEED', `💰100,000 | END-GAME GOAL | Have: 💰${Inv.m}`, 'PURCHASE', () => {
+                if (parseInt(Inv.m) >= 100000) {
+                    Inv.m = parseInt(Inv.m) - 100000; Inv.villaPurchased = true; synth.levelUp(); Inv.save(); self.hud(); self.renderShop();
+                    self.cls(); document.getElementById('victory-screen').classList.remove('hidden');
+                } else { synth.err(); self.txt(`NEED 100,000g! (${Inv.m}g)`, self.px, self.py - 70, '#e74c3c'); }
+            }));
+        }
+
         const tools = [
             { id: 'fert', name: 'Fertilizer',  icon: '🧪', bp: 5   },
             { id: 'spr',  name: 'Sprinkler',    icon: '🚿', bp: 200 },
@@ -273,6 +331,80 @@ class Game {
         });
     }
     oS() { synth.pop(); document.getElementById('shop-menu').classList.add('active'); this.renderShop(); }
+
+    actWaterAoE() {
+        if (this.sum || Inv.st <= 0) return;
+        const targets = [{ x: this.px, y: this.py }, { x: this.px, y: this.py - 80 }, { x: this.px, y: this.py + 80 }];
+        let watered = 0;
+        targets.forEach(t => {
+            for (let p of this.plots) {
+                if (Math.hypot(t.x - (p.x + 30), t.y - (p.y + 30)) < 70) {
+                    if (p.w < 2) { p.w = Math.min(2, p.w + 1); if (p.p && p.p.s < 3) { p.p.g += 0.34; p.wh++; if (p.p.g > 1) p.p.g = 1; } this.prt(p.x + 30, p.y + 30, '#3498db', 'water'); watered++; }
+                    break;
+                }
+            }
+        });
+        if (watered > 0) { Inv.st -= watered * 2; Inv.addExp(watered * 2); synth.water(0.04); this.txt(`🪣 ${watered} PLOTS WATERED`, this.px, this.py - 70, '#3498db'); this.hud(); }
+        else { synth.err(); }
+    }
+
+    renderCooking() {
+        const c = document.getElementById('cooking-items');
+        c.innerHTML = '';
+        const self = window.game;
+        const mkCard = (name, desc, btnLabel, canCook, onCook) => {
+            const card = document.createElement('div'); card.className = 'item-card';
+            const info = document.createElement('div'); info.className = 'item-info';
+            const strong = document.createElement('strong'); strong.textContent = name;
+            const span = document.createElement('span'); span.textContent = desc;
+            info.appendChild(strong); info.appendChild(span);
+            const btn = document.createElement('button'); btn.className = 'action-btn'; btn.textContent = btnLabel;
+            btn.disabled = !canCook;
+            btn.style.opacity = canCook ? '1' : '0.4';
+            card.appendChild(info); card.appendChild(btn);
+            btn.addEventListener('click', (e) => { e.stopPropagation(); if (canCook) onCook(); });
+            return card;
+        };
+        Object.keys(RECIPES).forEach(rk => {
+            const r = RECIPES[rk];
+            const cropKey = Object.keys(r.req)[0];
+            const qNeeded = r.req.quality || 1;
+            const amtNeeded = r.req[cropKey] || 1;
+            const available = (Inv.f[cropKey] && Inv.f[cropKey][qNeeded] >= amtNeeded) || false;
+            const have = Inv.cooked[rk] || 0;
+            const desc = `Needs: ${amtNeeded}x ${CROPS[cropKey] ? CROPS[cropKey].i : '?'} Q${qNeeded} | +${r.stamina}⚡${r.buff ? ' | BUFF: ' + r.buff.toUpperCase() : ''} | Have: ${have}`;
+            c.appendChild(mkCard(`${r.i} ${r.n}`, desc, available ? 'COOK' : 'MISSING INGR.', available, () => {
+                Inv.f[cropKey][qNeeded] -= amtNeeded;
+                Inv.cooked[rk] = (Inv.cooked[rk] || 0) + 1;
+                synth.chime(); Inv.save(); self.hud(); self.renderCooking();
+                self.txt(`${r.i} COOKED!`, self.px, self.py - 70, '#f1c40f');
+            }));
+        });
+    }
+    oC() { synth.pop(); document.getElementById('cooking-menu').classList.add('active'); this.renderCooking(); }
+
+    oSet() {
+        synth.btn();
+        const prefs = JSON.parse(localStorage.getItem('ufs_vol_prefs') || '{"bgm":1,"sfx":1}');
+        document.getElementById('bgm-slider').value = prefs.bgm;
+        document.getElementById('sfx-slider').value = prefs.sfx;
+        document.getElementById('bgm-val').textContent = Math.round(prefs.bgm * 100) + '%';
+        document.getElementById('sfx-val').textContent = Math.round(prefs.sfx * 100) + '%';
+        document.getElementById('settings-menu').classList.add('active');
+    }
+
+    _initSettingsSliders() {
+        const bgmSl = document.getElementById('bgm-slider');
+        const sfxSl = document.getElementById('sfx-slider');
+        const bgmVal = document.getElementById('bgm-val');
+        const sfxVal = document.getElementById('sfx-val');
+        const save = () => {
+            const prefs = { bgm: parseFloat(bgmSl.value), sfx: parseFloat(sfxSl.value) };
+            localStorage.setItem('ufs_vol_prefs', JSON.stringify(prefs));
+        };
+        bgmSl.oninput = () => { bgmVal.textContent = Math.round(bgmSl.value * 100) + '%'; synth.setBgmVol(parseFloat(bgmSl.value)); save(); };
+        sfxSl.oninput = () => { sfxVal.textContent = Math.round(sfxSl.value * 100) + '%'; synth.setSfxVol(parseFloat(sfxSl.value)); save(); };
+    }
 
     renderMarket() {
         const c = document.getElementById('sell-items');
@@ -369,28 +501,29 @@ class Game {
         document.getElementById('ui-money').innerText = Inv.m; document.getElementById('stamina-fill').style.width = `${Math.max(0, Inv.st)}%`;
         document.getElementById('stamina-fill').style.background = Inv.st < 20 ? '#e74c3c' : '#2ecc71';
         document.getElementById('ui-lvl').innerText = Inv.lvl;
-        const bd = document.getElementById('buff-display'); if (bd) { bd.innerHTML = ''; if (Inv.luckyDay) { const b = document.createElement('div'); b.className = 'buff-icon'; b.textContent = '\ud83c\udf40 LUCKY DAY'; bd.appendChild(b); } if (Inv.petSt === 1) { const b = document.createElement('div'); b.className = 'buff-icon'; b.textContent = `\ud83e\udd9b AGUS LV${Inv.agusLvl}`; b.style.background = 'linear-gradient(135deg,#8e44ad,#2980b9)'; bd.appendChild(b); } }
+        const bd = document.getElementById('buff-display'); if (bd) { bd.innerHTML = ''; if (Inv.luckyDay) { const b = document.createElement('div'); b.className = 'buff-icon'; b.textContent = '🍀 LUCKY DAY'; bd.appendChild(b); } if (Inv.petSt === 1) { const b = document.createElement('div'); b.className = 'buff-icon'; b.textContent = `🦛 AGUS LV${Inv.agusLvl}`; b.style.background = 'linear-gradient(135deg,#8e44ad,#2980b9)'; bd.appendChild(b); } if (Inv.activeBuff && Inv.buffTimer > 0) { const b = document.createElement('div'); b.className = 'buff-icon'; b.textContent = `⚡ ${Inv.activeBuff.toUpperCase()} ${Math.ceil(Inv.buffTimer)}s`; b.style.background = 'linear-gradient(135deg,#e67e22,#d35400)'; bd.appendChild(b); } }
         const c = document.getElementById('hotbar-slots'); c.innerHTML = '';
         const a = this.getHB(); if (!a.includes(this.sel)) this.sel = 'water';
         a.forEach(k => {
             const s = document.createElement('div');
-            const isSeed = k.startsWith('seed_'), isFruit = k.startsWith('fruit_');
-            const ck = isSeed ? k.slice(5) : (isFruit ? k.slice(6) : null);
+        const isSeed = k.startsWith('seed_'), isFruit = k.startsWith('fruit_'), isCooked = k.startsWith('cooked_');
+            const ck = isSeed ? k.slice(5) : (isFruit ? k.slice(6) : (isCooked ? k.slice(7) : null));
             let cls = `slot ${this.sel === k ? 'selected' : ''}`;
             if (isFruit && ck && Inv.f[ck][3] > 0) cls += ' gold';
             else if (isFruit && ck && Inv.f[ck][2] > 0) cls += ' silver';
             s.className = cls;
             let ico, q;
-            if (k === 'water') { ico = '\ud83d\udca6'; q = '\u221e'; }
-            else if (k === 'hoe') { ico = Inv.hoeL > 1 ? '\u2692\ufe0f' : '\u26cf\ufe0f'; q = '\u221e'; }
-            else if (k === 'light') { ico = '\ud83d\udd26'; q = '\u221e'; }
-            else if (k === 'fert') { ico = '\ud83e\uddea'; q = Inv.s.fert; }
-            else if (k === 'spr') { ico = '\ud83d\udeb5'; q = Inv.s.spr; }
-            else if (k === 'jar') { ico = '\ud83c\udfba'; q = Inv.s.jar; }
-            else if (k === 'cmp') { ico = '\u267b\ufe0f'; q = Inv.s.cmp; }
-            else if (isSeed && ck) { ico = `\ud83d\udcbc${CROPS[ck].i}`; q = Inv.s[ck]; }
+            if (k === 'water') { ico = Inv.waterL >= 2 ? '🪣' : '💧'; q = '∞'; }
+            else if (k === 'hoe') { ico = Inv.hoeL > 1 ? '⚒️' : '⛏️'; q = '∞'; }
+            else if (k === 'light') { ico = '🔦'; q = '∞'; }
+            else if (k === 'fert') { ico = '🧪'; q = Inv.s.fert; }
+            else if (k === 'spr') { ico = '🚿'; q = Inv.s.spr; }
+            else if (k === 'jar') { ico = '🏺'; q = Inv.s.jar; }
+            else if (k === 'cmp') { ico = '♻️'; q = Inv.s.cmp; }
+            else if (isSeed && ck) { ico = `📦${CROPS[ck].i}`; q = Inv.s[ck]; }
             else if (isFruit && ck) { ico = CROPS[ck].i; q = Inv.f[ck][1] + Inv.f[ck][2] + Inv.f[ck][3]; }
-            else { ico = '\u2753'; q = 0; }
+            else if (isCooked && ck && RECIPES[ck]) { ico = RECIPES[ck].i; q = Inv.cooked[ck] || 0; }
+            else { ico = '❓'; q = 0; }
             s.innerHTML = `<div class="icon">${ico}</div><div class="qty">${q}</div>`;
             s.onclick = () => { this.sel = k; synth.btn(); this.hud(); };
             c.appendChild(s);
@@ -456,6 +589,7 @@ class Game {
         } else this.wt += dt * 3;
         this.trails.forEach(f => f.a -= dt * 0.3); this.trails = this.trails.filter(f => f.a > 0);
         if (this.keys['Space'] && this.sel === 'hoe' && Inv.hoeL > 1) { const chargeSpd = 1.5 * (1 + Inv.hoeProficiency * 0.1); this.charge += dt * chargeSpd * this.chargeDir; if (this.charge > 1) { this.charge = 1; this.chargeDir = -1; } if (this.charge < 0) { this.charge = 0; this.chargeDir = 1; } } else { this.charge = 0; }
+        if (Inv.buffTimer > 0) { Inv.buffTimer -= dt; if (Inv.buffTimer <= 0) { Inv.buffTimer = 0; Inv.activeBuff = null; this.hud(); } }
         const dW = Math.hypot(this.px - 180, this.py - 400), dM = Math.hypot(this.px - 2500, this.py - 1650);
         if (dW < 400 && Math.random() < 0.05) synth.water(Math.max(0.001, 0.04 * (1 - dW / 400)));
         if (dM < 400) synth.mktAmb(Math.max(0.001, 0.03 * (1 - dM / 400)));
@@ -479,11 +613,6 @@ class Game {
             }
         });
         const hr = (this.gt % 120000) / 120000 * 24; synth.setAmb(hr, this.wea);
-        const tr = this.traders[0];
-        if (tr.st === 0 && hr > 10 && hr < 14 && Math.random() < 0.01) { tr.st = 1; tr.x = 4000; tr.y = 1510; tr.vx = -100; tr.t = Object.keys(CROPS)[(Math.random() * 5) | 0]; }
-        if (tr.st === 1) { tr.x += tr.vx * dt; if (tr.x < 2400) { tr.x = 2400; tr.vx = 0; tr.st = 2; tr.wt = 120; } }
-        if (tr.st === 2) { tr.wt -= dt; if (tr.wt <= 0) { tr.st = 3; tr.vx = 100; } }
-        if (tr.st === 3) { tr.x += tr.vx * dt; if (tr.x > 4000) tr.st = 0; }
         this.machines.forEach(m => {
             if (m.t === 'jar' && m.item && m.rd < 1) { m.rd += dt * 0.05; }
             else if (m.t === 'cmp' && m.count >= 3 && m.rd < 1) { m.rd += dt * 0.05; }
@@ -492,25 +621,9 @@ class Game {
             }
         });
         if (hr >= 6.0 && hr < 6.1) this.sprDone = true; else if (hr >= 6.1) this.sprDone = false;
-        this.dropsObj.forEach((d, i) => {
-            if (Inv.petSt === 1) {
-                const n = this.npcs.find(x => x.t === 'capy'); const dx = d.x - n.x, dy = d.y - n.y, dist = Math.hypot(dx, dy);
-                if (dist < 15) {
-                    const agusMulti = 1.5 + (Inv.agusLvl - 1) * 0.1;
-                    const val = (CROPS[d.t].bp * d.q * agusMulti) | 0; Inv.m += val; Inv.sold += val; Inv.addExp(10);
-                    Inv.agusExp++; const newALvl = 1 + (Inv.agusExp / 5 | 0);
-                    if (newALvl > Inv.agusLvl) { Inv.agusLvl = newALvl; this.txt(`AGUS LV${Inv.agusLvl}! 🎉`, n.x, n.y - 40, '#f1c40f'); synth.levelUp(); }
-                    this.txt(`+${val}g`, n.x, n.y - 20, '#f1c40f'); synth.chime(); this.dropsObj.splice(i, 1); this.hud(); }
-                else { n.x += (dx / dist) * 180 * dt; n.y += (dy / dist) * 180 * dt; }
-            }
-        });
         this.pts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; if (p.type === 'water' || p.type === 'leaf') p.vy += 800 * dt; p.l -= dt * (p.type === 'dust' ? 3 : 1.5); }); this.pts = this.pts.filter(p => p.l > 0);
         this.ftx.forEach(f => { f.y -= 40 * dt; f.l -= dt; }); this.ftx = this.ftx.filter(f => f.l > 0);
-        this.npcs.forEach(n => {
-            if (n.t === 'capy' && Inv.petSt === 1 && this.dropsObj.length > 0) return;
-            n.wt -= dt; if (n.wt <= 0) { n.vx = (Math.random() - .5) * 120; n.vy = (Math.random() - .5) * 120; n.wt = 2 + Math.random() * 4; } n.x += n.vx * dt; n.y += n.vy * dt;
-            if (n.t === 'capy') { n.x = Math.max(250, Math.min(750, n.x)); n.y = Math.max(250, Math.min(750, n.y)); } else { n.x = Math.max(2320, Math.min(2650, n.x)); n.y = Math.max(470, Math.min(550, n.y)); }
-        });
+        this.npcMgr.update(dt);
         this.gt += dt * 1000;
         this.detectGiants();
         const fHr = (this.gt % 120000) / 120000 * 24;
@@ -526,6 +639,7 @@ class Game {
         // Ornament shake decay
         this.orn.forEach(o => { if (o.shk > 0) o.shk -= dt * 2; if (o.shk < 0) o.shk = 0; });
         let xt = '', shw = false, twx = this.cw / 2, twy = this.ch - 200;
+        const tr = this.npcMgr.traders[0];
         if (tr.st === 1 || tr.st === 2) { if (Math.hypot(this.px - tr.x, this.py - tr.y) < 80) { xt = `[SPACE] SELL ${tr.t.toUpperCase()} (1.5x)`; shw = true; twx = tr.x - this.cam.x; twy = tr.y - this.cam.y - 80; } }
         if (!shw) {
             if (this.px > 2200 && this.px < 2350 && this.py > 450 && this.py < 570) { xt = '[SPACE] SHOP'; shw = true; twx = 2300 - this.cam.x; twy = 430 - this.cam.y; }
@@ -535,8 +649,11 @@ class Game {
             else if (Math.hypot(this.px - 220, this.py - 450) < 80) { xt = '[SPACE] DRINK (Well)'; shw = true; twx = 220 - this.cam.x; twy = 370 - this.cam.y; }
             else {
                 for (let m of this.machines) { if (Math.hypot(this.px - (m.x + 30), this.py - (m.y + 30)) < 60) { if (m.t === 'jar') { xt = m.item ? (m.rd >= 1 ? '[SPACE] HARVEST ARTISAN' : 'PROCESSING...') : '[SPACE] INSERT CROP'; } else if (m.t === 'cmp') { xt = m.count >= 3 && m.rd >= 1 ? '[SPACE] COLLECT FERTILIZER' : `[SPACE] ADD CROP (${m.count || 0}/3)`; } shw = true; twx = m.x + 30 - this.cam.x; twy = m.y - 10 - this.cam.y; break; } }
-                if (!shw) { for (let o of this.orn) { if (o.t === 'tree' && Math.hypot(this.px - o.x, this.py - o.y) < 65) { xt = '[SPACE] SHAKE TREE'; shw = true; twx = o.x - this.cam.x; twy = o.y - 100 - this.cam.y; break; } } }
-                if (!shw) { for (let p of this.plots) { if (Math.hypot(this.px - (p.x + 30), this.py - (p.y + 30)) < 70) { if (this.sel === 'water') { xt = p.w >= 1 ? '[SPACE] WATER (RISKY!)' : '[SPACE] WATER'; } else if (p.p && p.p.s >= 3 && this.sel === 'hoe') { const inGiant = this.giants.some(g => g.indices.includes(this.plots.indexOf(p))); xt = inGiant ? '[SPACE] HARVEST GIANT CROP!' : '[SPACE] HARVEST'; } else if (!p.p && this.sel.startsWith('seed_') && Inv.s[this.sel.slice(5)] > 0) { xt = '[SPACE] PLANT SEED'; } else if (!p.p && this.sel === 'fert' && Inv.s.fert > 0) { xt = '[SPACE] FERTILIZE'; } shw = true; twx = p.x + 32 - this.cam.x; twy = p.y - 20 - this.cam.y; break; } } }
+                if (!shw) { for (let o of this.orn) {
+                    if (o.t === 'tree' && Math.hypot(this.px - o.x, this.py - o.y) < 65) { xt = '[SPACE] SHAKE TREE'; shw = true; twx = o.x - this.cam.x; twy = o.y - 100 - this.cam.y; break; }
+                    if (o.t === 'campfire' && Math.hypot(this.px - o.x, this.py - o.y) < 70) { xt = '[SPACE] COOK FOOD 🔥'; shw = true; twx = o.x - this.cam.x; twy = o.y - 60 - this.cam.y; break; }
+                } }
+                if (!shw) { for (let p of this.plots) { if (Math.hypot(this.px - (p.x + 30), this.py - (p.y + 30)) < 70) { if (this.sel === 'water') { xt = Inv.waterL >= 2 ? '[HOLD SPACE] COPPER CAN (3-PLOT)' : (p.w >= 1 ? '[SPACE] WATER (RISKY!)' : '[SPACE] WATER'); } else if (p.p && p.p.s >= 3 && this.sel === 'hoe') { const inGiant = this.giants.some(g => g.indices.includes(this.plots.indexOf(p))); xt = inGiant ? '[SPACE] HARVEST GIANT CROP!' : '[SPACE] HARVEST'; } else if (!p.p && this.sel.startsWith('seed_') && Inv.s[this.sel.slice(5)] > 0) { xt = '[SPACE] PLANT SEED'; } else if (!p.p && this.sel === 'fert' && Inv.s.fert > 0) { xt = '[SPACE] FERTILIZE'; } shw = true; twx = p.x + 32 - this.cam.x; twy = p.y - 20 - this.cam.y; break; } } }
             }
         }
         if (!shw && this.keys['KeyQ']) { xt = '[Q] DROP ITEM'; shw = true; }
@@ -589,6 +706,20 @@ class Game {
         } else if (o.t.startsWith('lamp')) {
             ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(shX, 0, 10, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#130f40'; ctx.fillRect(-4, -80, 8, 80); ctx.fillStyle = '#f1c40f'; ctx.beginPath(); ctx.arc(0, -85, 8, 0, Math.PI * 2); ctx.fill();
             if (o.t === 'lamp_g') { ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -105, 20, 0, Math.PI * 2); ctx.stroke(); }
+        } else if (o.t === 'campfire') {
+            const flick = 0.6 + Math.sin(this.lt / 80 + o.x) * 0.4;
+            const flick2 = 0.5 + Math.sin(this.lt / 60 + o.x * 0.5) * 0.5;
+            ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(shX, 0, 28, 9, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#5d4037'; ctx.fillRect(-18, -8, 36, 8);
+            ctx.fillStyle = '#4e342e'; ctx.save(); ctx.rotate(0.4); ctx.fillRect(-4, -25, 6, 22); ctx.restore();
+            ctx.save(); ctx.rotate(-0.4); ctx.fillRect(-2, -25, 6, 22); ctx.restore();
+            ctx.save(); ctx.globalAlpha = flick2 * 0.8;
+            ctx.fillStyle = '#f39c12'; ctx.beginPath(); ctx.moveTo(-14, -5); ctx.quadraticCurveTo(-8, -30 * flick, 0, -5); ctx.fill();
+            ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.moveTo(-10, -5); ctx.quadraticCurveTo(-6, -22 * flick, 0, -5); ctx.fill();
+            ctx.fillStyle = '#f39c12'; ctx.beginPath(); ctx.moveTo(0, -5); ctx.quadraticCurveTo(8, -28 * flick, 14, -5); ctx.fill();
+            ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.moveTo(2, -5); ctx.quadraticCurveTo(7, -20 * flick, 12, -5); ctx.fill();
+            ctx.globalAlpha = 1; ctx.restore();
+            ctx.fillStyle = '#fff'; ctx.font = '10px "Press Start 2P"'; ctx.textAlign = 'center'; ctx.fillText('Campfire', 0, -42);
         }
         ctx.restore();
     }
@@ -630,20 +761,6 @@ class Game {
             }
         }));
         this.dropsObj.forEach(d => r.push({ y: d.y, d: () => { ctx.font = "20px Arial"; ctx.textAlign = "center"; ctx.fillText(CROPS[d.t].i, d.x - cx, d.y - cy); } }));
-        const tr = this.traders[0]; if (tr.st > 0) r.push({
-            y: tr.y, d: () => {
-                ctx.save(); ctx.translate((tr.x - cx) | 0, (tr.y - cy) | 0);
-                const sw = Math.sin(t / 150) * 2; ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(shX, 0, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#2c3e50'; ctx.fillRect(-10, -35, 20, 35); ctx.fillStyle = '#8e44ad'; ctx.fillRect(-12, -40, 24, 30);
-                ctx.fillStyle = '#9b59b6'; ctx.beginPath(); ctx.moveTo(-15, -10); ctx.lineTo(0, -50); ctx.lineTo(15, -10); ctx.fill();
-                ctx.fillStyle = '#ecf0f1'; ctx.beginPath(); ctx.arc(0, -45, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#000'; ctx.fillRect(tr.vx > 0 ? 4 : -6, -48, 2, 2);
-                if (tr.st === 1 || tr.st === 2) {
-                    ctx.fillStyle = '#fff'; ctx.fillRect(-18, -75 + sw, 36, 22); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(-5, -53 + sw); ctx.lineTo(0, -45 + sw); ctx.lineTo(5, -53 + sw); ctx.fill();
-                    ctx.font = '12px Arial'; ctx.fillText(CROPS[tr.t].i, -10, -60 + sw);
-                    ctx.fillStyle = '#fff'; ctx.font = '8px "Press Start 2P"'; ctx.textAlign = 'center'; ctx.fillText('Bang Toyib', 0, -35);
-                } ctx.restore();
-            }
-        });
         this.plots.forEach(p => {
             if (p.p) {
                 r.push({
@@ -652,48 +769,18 @@ class Game {
                         const cIdx = Object.keys(CROPS).indexOf(p.p.t);
                         const cImg = this.AM.get('crops');
                         if (p.p.s === 3) {
-                            if (cImg) {
-                                ctx.drawImage(cImg, cIdx * 32, 32, 32, 32, sw - 16, -52, 32, 32);
-                            } else {
-                                ctx.font = '32px Arial'; ctx.textAlign = 'center'; ctx.fillText(CROPS[p.p.t].i, sw, -40);
-                                if (t % 500 < 250) { ctx.fillStyle = '#f1c40f'; ctx.beginPath(); ctx.arc(20, -50, 3, 0, Math.PI * 2); ctx.fill(); }
-                            }
+                            if (cImg) { ctx.drawImage(cImg, cIdx * 32, 32, 32, 32, sw - 16, -52, 32, 32); }
+                            else { ctx.font = '32px Arial'; ctx.textAlign = 'center'; ctx.fillText(CROPS[p.p.t].i, sw, -40); if (t % 500 < 250) { ctx.fillStyle = '#f1c40f'; ctx.beginPath(); ctx.arc(20, -50, 3, 0, Math.PI * 2); ctx.fill(); } }
                         } else {
-                            if (cImg) {
-                                const growFrame = p.p.s < 1 ? 0 : (p.p.s < 2 ? 1 : 2);
-                                ctx.drawImage(cImg, cIdx * 32 + growFrame * 8, 0, 8, 32, sw - 4, -22, 8, 22);
-                            } else {
-                                ctx.fillStyle = '#2ecc71'; ctx.fillRect(-4 + sw, -20, 8, 20);
-                            }
-                        } ctx.restore();
+                            if (cImg) { const growFrame = p.p.s < 1 ? 0 : (p.p.s < 2 ? 1 : 2); ctx.drawImage(cImg, cIdx * 32 + growFrame * 8, 0, 8, 32, sw - 4, -22, 8, 22); }
+                            else { ctx.fillStyle = '#2ecc71'; ctx.fillRect(-4 + sw, -20, 8, 20); }
+                        }
+                        ctx.restore();
                     }
                 });
             }
         });
-        this.npcs.forEach(n => r.push({
-            y: n.y, d: () => {
-                ctx.save(); ctx.translate((n.x - cx) | 0, (n.y - cy) | 0);
-                ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(shX, 0, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
-                const bw = Math.sin(t / 200) * 2;
-                if (n.t === 'capy') {
-                    ctx.fillStyle = '#6d4c41'; ctx.beginPath(); ctx.ellipse(0, -12 + bw, 22, 14, 0, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = '#5d4037'; ctx.beginPath(); ctx.ellipse(n.vx > 0 ? 15 : -15, -18 + bw, 12, 10, 0, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = '#3e2723'; ctx.fillRect(n.vx > 0 ? 22 : -26, -22 + bw, 4, 4); ctx.fillStyle = '#000'; ctx.fillRect(n.vx > 0 ? 18 : -20, -20 + bw, 3, 3);
-                    ctx.fillStyle = '#4e342e'; ctx.fillRect(-15, -5, 6, 10); ctx.fillRect(10, -5, 6, 10);
-                    ctx.fillStyle = '#fff'; ctx.font = '10px "Press Start 2P"'; ctx.textAlign = 'center'; ctx.fillText('Agus', 0, -35 + bw);
-                    if (Inv.petSt === 1) { ctx.fillStyle = '#f1c40f'; ctx.font = '10px Arial'; ctx.fillText('✨', 0, -50 + bw); }
-                } else {
-                    ctx.fillStyle = '#d35400'; ctx.beginPath(); ctx.ellipse(0, -10 + bw, 16, 10, 0, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = '#e67e22'; ctx.beginPath(); ctx.arc(n.vx > 0 ? 12 : -12, -18 + bw, 9, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = '#d35400'; ctx.beginPath(); ctx.moveTo(n.vx > 0 ? 8 : -8, -25 + bw); ctx.lineTo(n.vx > 0 ? 5 : -5, -32 + bw); ctx.lineTo(n.vx > 0 ? 14 : -14, -22 + bw); ctx.fill();
-                    ctx.beginPath(); ctx.moveTo(n.vx > 0 ? 15 : -15, -22 + bw); ctx.lineTo(n.vx > 0 ? 18 : -18, -30 + bw); ctx.lineTo(n.vx > 0 ? 20 : -20, -20 + bw); ctx.fill();
-                    ctx.fillStyle = '#fff'; ctx.fillRect(n.vx > 0 ? 14 : -16, -20 + bw, 4, 4); ctx.fillStyle = '#000'; ctx.fillRect(n.vx > 0 ? 16 : -14, -18 + bw, 2, 2);
-                    ctx.strokeStyle = '#d35400'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(n.vx > 0 ? -14 : 14, -10 + bw); ctx.quadraticCurveTo(n.vx > 0 ? -25 : 25, -20 + bw, n.vx > 0 ? -20 : 20, -30 + bw); ctx.stroke();
-                    ctx.fillStyle = '#d35400'; ctx.fillRect(-10, -2, 4, 8); ctx.fillRect(6, -2, 4, 8);
-                    ctx.fillStyle = '#fff'; ctx.font = '10px "Press Start 2P"'; ctx.textAlign = 'center'; ctx.fillText('Ujang', 0, -40 + bw);
-                } ctx.restore();
-            }
-        }));
+        this.npcMgr.pushRenderables(r, ctx, cx, cy, t, shX);
         r.push({
             y: this.py, d: () => {
                 const sx = (this.px - cx) | 0, sy = (this.py - cy) | 0;
@@ -753,20 +840,49 @@ class Game {
         ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 3; ctx.strokeRect(mX, mY, mS, mS);
         ctx.fillStyle = '#fff'; ctx.fillRect(mX + (this.px * scale) - 2, mY + (this.py * scale) - 2, 4, 4);
         this.plots.forEach(p => { if (p.p && p.p.s === 3) { ctx.fillStyle = '#2ecc71'; ctx.fillRect(mX + (p.x * scale), mY + (p.y * scale), 3, 3); } });
-        if (this.traders[0].st > 0) { ctx.fillStyle = '#9b59b6'; ctx.fillRect(mX + (this.traders[0].x * scale) - 2, mY + (this.traders[0].y * scale) - 2, 4, 4); }
-        this.npcs.forEach(n => { ctx.fillStyle = '#e74c3c'; ctx.fillRect(mX + (n.x * scale) - 1.5, mY + (n.y * scale) - 1.5, 3, 3); });
+        if (this.npcMgr.traders[0].st > 0) { ctx.fillStyle = '#9b59b6'; ctx.fillRect(mX + (this.npcMgr.traders[0].x * scale) - 2, mY + (this.npcMgr.traders[0].y * scale) - 2, 4, 4); }
+        this.npcMgr.npcs.forEach(n => { ctx.fillStyle = '#e74c3c'; ctx.fillRect(mX + (n.x * scale) - 1.5, mY + (n.y * scale) - 1.5, 3, 3); });
     }
     dDay() {
+        if (this.isEndDay) return;
+        this.isEndDay = true;
         this.sum = { rd: false };
         document.getElementById('ui-layer').style.filter = 'blur(5px)';
         synth.stopAmb();
-        Inv.sold = 0; Inv.tick();
+        Inv.sold = 0;
+        Inv.tick();
         this.wea = Inv.tomWea;
+        this.irisActive = true;
+        let irisR = Math.hypot(this.cw, this.ch);
+        const irisCx = this.cw / 2, irisCy = this.ch / 2;
+        const irisStep = () => {
+            irisR -= Math.hypot(this.cw, this.ch) / 36;
+            const ic = this.ctx;
+            ic.save();
+            ic.fillStyle = '#000';
+            ic.fillRect(0, 0, this.cw, this.ch);
+            if (irisR > 0) {
+                ic.globalCompositeOperation = 'destination-out';
+                ic.beginPath();
+                ic.arc(irisCx, irisCy, irisR, 0, Math.PI * 2);
+                ic.fill();
+                ic.globalCompositeOperation = 'source-over';
+            }
+            ic.restore();
+            if (irisR > 0) { requestAnimationFrame(irisStep); }
+            else { this.irisActive = false; this._showDaySummary(); }
+        };
+        requestAnimationFrame(irisStep);
+    }
+    _showDaySummary() {
         Inv.tomWea = Math.random() < 0.1 ? 'storm' : (Math.random() < 0.4 ? 'rain' : 'clear');
         const ks = Object.keys(CROPS); const tk = ks[(Math.random() * ks.length) | 0];
         Inv.qst = { t: tk, qt: 2 + ((Math.random() * 4) | 0), ql: 1 + ((Math.random() * 3) | 0), r: (CROPS[tk].sp * 5) | 0, d: 0 };
         let ov = document.getElementById('summary-overlay');
-        if (!ov) { ov = document.createElement('div'); ov.id = 'summary-overlay'; document.body.appendChild(ov); }
+        if (ov) ov.remove();
+        ov = document.createElement('div');
+        ov.id = 'summary-overlay';
+        document.body.appendChild(ov);
         ov.innerHTML = `<h1 style="color:#f1c40f">DAY ${this.day} CONCLUDED</h1><p>Gross Revenue: 💰${Inv.m}</p><p>Level: ${Inv.lvl} | EXP: ${Inv.exp}</p><p style="color:#bdc3c7;font-size:10px">Tomorrow: ${Inv.tomWea.toUpperCase()}</p><button class="btn-primary" id="btn-next">WAKE UP (05:00)</button>`;
         setTimeout(() => ov.classList.add('active'), 50);
         const btn = ov.querySelector('#btn-next');
@@ -775,21 +891,22 @@ class Game {
         btn.style.zIndex = '100001';
         btn.onclick = () => {
             ov.remove();
+            this.isEndDay = false;
             this.sum = null;
             this.day++;
+            this.gt = 42000;
             Inv.st = 100;
-            this.gt = Math.floor(this.gt / 120000) * 120000 + 25000;
             if (Inv.activeEvent && Inv.activeEvent.id === 'blight') {
                 this.plots.forEach(p => { p.hl = Math.max(0.1, (p.hl || 1) - 0.3); });
             }
             if (Inv.activeEvent && Inv.activeEvent.id === 'merchant') {
-                const tr = this.traders[0]; if (tr) { tr.x = 2280; tr.y = 1000; tr.st = 1; }
+                const tr = this.npcMgr.traders[0]; if (tr) { tr.x = 2280; tr.y = 1000; tr.st = 1; }
             }
+            this.hud();
+            Inv.save();
             synth.rooster();
             synth.amb();
             document.getElementById('ui-layer').style.filter = 'none';
-            this.hud();
-            Inv.save();
             if (Inv.activeEvent) {
                 this.showToast(`DAY ${this.day} — ${Inv.activeEvent.label}`, Inv.activeEvent.desc);
             } else {
@@ -807,16 +924,19 @@ class Game {
     }
     loop(t) {
         const dt = Math.min((t - this.lt) / 1000, 0.1); this.lt = t;
-        if (!this.sum) {
-            const ld = Math.floor((this.lt - dt * 1000) / 120000); const cd = Math.floor(this.gt / 120000);
-            if (cd > ld) { this.dDay(); }
+        if (this.hitstop > 0) { this.hitstop -= dt; this.draw(); requestAnimationFrame(this.loop.bind(this)); return; }
+        if (!this.sum && !this.irisActive) {
+            if (this.gt >= 120000 && !this.isEndDay) { this.dDay(); }
             const rawHr = ((this.gt % 120000) / 120000) * 24;
             const hh = Math.floor(rawHr).toString().padStart(2, '0');
             const mm = (Math.floor((rawHr % 1) * 6) * 10).toString().padStart(2, '0');
             document.getElementById('ui-time').innerText = `${hh}:${mm}`;
-            document.getElementById('ui-season').innerText = SEASONS[Inv.si]; document.getElementById('ui-money').innerText = Inv.m;
-            document.getElementById('ui-lvl').innerText = Inv.lvl; this.update(dt, t);
+            document.getElementById('ui-season').innerText = SEASONS[Inv.si];
+            document.getElementById('ui-money').innerText = Inv.m;
+            document.getElementById('ui-lvl').innerText = Inv.lvl;
+            this.update(dt, t);
         }
-        this.draw(); requestAnimationFrame(this.loop.bind(this));
+        if (!this.irisActive) this.draw();
+        requestAnimationFrame(this.loop.bind(this));
     }
 }

@@ -575,3 +575,22 @@ h1 {
     line-height: 1.8;
     letter-spacing: 0.5px;
 }
+.slot-grid { display: flex; flex-direction: column; gap: 14px; justify-content: center; align-items: center; margin-top: 8px; width: 100%; }
+.slot-btn-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.btn-slot { font-family: 'Press Start 2P', monospace; font-size: 11px; padding: 16px 22px; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: #f1c40f; border: 2px solid #f1c40f; cursor: pointer; transition: all 0.2s ease; letter-spacing: 1px; min-width: 140px; position: relative; overflow: hidden; }
+.btn-slot:hover { background: linear-gradient(135deg, #2c2c54 0%, #1a1a2e 100%); border-color: #ffd700; color: #ffd700; box-shadow: 0 0 20px rgba(241,196,15,0.5), 0 0 40px rgba(241,196,15,0.2); transform: translateY(-3px); }
+.btn-slot:active { transform: translateY(0); }
+.slot-preview { font-family: 'Press Start 2P', monospace; font-size: 7px; color: #7f8c8d; text-align: center; line-height: 1.6; max-width: 140px; }
+.settings-row { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; padding: 14px 16px; background: rgba(255,255,255,0.04); border: 1px solid rgba(241,196,15,0.15); }
+.settings-label { font-family: 'Press Start 2P', monospace; font-size: 9px; color: #f1c40f; min-width: 140px; letter-spacing: 0.5px; }
+.settings-val { font-family: 'Press Start 2P', monospace; font-size: 9px; color: #2ecc71; min-width: 40px; text-align: right; }
+.vol-slider { -webkit-appearance: none; appearance: none; flex: 1; height: 6px; background: linear-gradient(to right, #f1c40f var(--pct, 100%), #333 var(--pct, 100%)); border-radius: 3px; outline: none; cursor: pointer; }
+.vol-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #f1c40f; border: 2px solid #000; cursor: pointer; box-shadow: 0 0 8px rgba(241,196,15,0.6); }
+.vol-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #f1c40f; border: 2px solid #000; cursor: pointer; }
+#victory-screen { position: fixed; inset: 0; background: rgba(0,0,0,0.92); display: flex; align-items: center; justify-content: center; z-index: 99999; animation: vsIn 0.6s ease forwards; }
+#victory-screen.hidden { display: none; }
+@keyframes vsIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+.victory-content { text-align: center; padding: 60px 80px; border: 3px solid #f1c40f; background: linear-gradient(135deg, #0d0d1a 0%, #1a0d2e 100%); box-shadow: 0 0 60px rgba(241,196,15,0.4); }
+.victory-emoji { font-size: 80px; margin-bottom: 20px; animation: floatV 3s ease-in-out infinite; }
+@keyframes floatV { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+.victory-content h1 { font-family: 'Press Start 2P', monospace; font-size: 24px; color: #f1c40f; text-shadow: 0 0 30px rgba(241,196,15,0.8), 3px 3px 0 rgba(0,0,0,0.8); margin-bottom: 16px; letter-spacing: 2px; }

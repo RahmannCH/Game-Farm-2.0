@@ -16,6 +16,12 @@ const ITEMS = {
     branch:    { n: 'Branch',     i: '🪵', sp: 8,  id: 'branch'    },
     wildFruit: { n: 'Wild Fruit', i: '🍇', sp: 20, id: 'wildFruit' }
 };
+const RECIPES = {
+    tomato_soup:    { n: 'Tomato Soup',    i: '🍵', req: { tomato: 2,   quality: 1 }, stamina: 40, buff: 'speed',  buffDur: 60,  price: 60  },
+    carrot_stew:    { n: 'Carrot Stew',    i: '🥘', req: { carrot: 3,   quality: 1 }, stamina: 30, buff: null,     buffDur: 0,   price: 40  },
+    pumpkin_pie:    { n: 'Pumpkin Pie',    i: '🥧', req: { pumpkin: 1,  quality: 2 }, stamina: 60, buff: 'lucky',  buffDur: 120, price: 150 },
+    wheat_porridge: { n: 'Wheat Porridge', i: '🫕', req: { wheat: 2,    quality: 1 }, stamina: 25, buff: null,     buffDur: 0,   price: 35  }
+};
 const SEASONS  = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const S_ICONS  = { Spring: '🌸', Summer: '☀️', Autumn: '🍂', Winter: '❄️' };
 const DAILY_EVENTS = [
@@ -39,8 +45,9 @@ const Inv = {
         wheat:   { 1: 0, 2: 0, 3: 0, a: 0 },
         pumpkin: { 1: 0, 2: 0, 3: 0, a: 0 }
     },
+    cooked: {},
     items: { branch: 0, wildFruit: 0 },
-    mp: {}, si: 0, petN: 'Agus', petSt: 0, catN: 'Ujang', hoeL: 1, sold: 0,
+    mp: {}, si: 0, petN: 'Agus', petSt: 0, catN: 'Ujang', hoeL: 1, waterL: 1, sold: 0,
     exp: 0, lvl: 1, sp: 0, sk: { gt: 0, sp: 0, hg: 0 }, qst: null, tomWea: 'clear',
     wellUsed: false, luckyDay: false,
     agusExp: 0, agusLvl: 1,
@@ -48,11 +55,16 @@ const Inv = {
     hoeUses: 0, hoeProficiency: 0,
     lifetimeMoney: 0, lifetimeCrops: 0,
     activeEvent: null,
+    activeBuff: null, buffTimer: 0,
+    villaPurchased: false,
+    _slot: 1,
+
+    _key() { return `ufs_save_slot_${this._slot}`; },
 
     save() {
-        localStorage.setItem('ufs1_f_vOmPro', JSON.stringify({
+        localStorage.setItem(this._key(), JSON.stringify({
             m: this.m, st: this.st, s: this.s, f: this.f, mp: this.mp, si: this.si,
-            pn: 'Agus', cn: 'Ujang', hl: this.hoeL, ps: this.petSt,
+            pn: 'Agus', cn: 'Ujang', hl: this.hoeL, wl: this.waterL, ps: this.petSt,
             ex: this.exp, lv: this.lvl, sp: this.sp, sk: this.sk, qs: this.qst, tw: this.tomWea,
             wu: this.wellUsed, ld: this.luckyDay,
             ae: this.agusExp, al: this.agusLvl,
@@ -60,15 +72,25 @@ const Inv = {
             hu: this.hoeUses, hp: this.hoeProficiency,
             lm: this.lifetimeMoney, lc: this.lifetimeCrops,
             it: this.items,
-            ev: this.activeEvent
+            ev: this.activeEvent,
+            ck: this.cooked,
+            vp: this.villaPurchased
         }));
     },
-    load() {
+
+    load(slot) {
+        this._slot = slot || 1;
+        const legacyRaw = localStorage.getItem('ufs1_f_vOmPro');
+        if (legacyRaw && !localStorage.getItem('ufs_save_slot_1')) {
+            localStorage.setItem('ufs_save_slot_1', legacyRaw);
+            localStorage.removeItem('ufs1_f_vOmPro');
+        }
         try {
-            const d = JSON.parse(localStorage.getItem('ufs1_f_vOmPro'));
+            const d = JSON.parse(localStorage.getItem(this._key()));
             if (d) {
                 this.m = d.m; this.st = d.st; this.s = d.s; this.f = d.f;
                 this.mp = d.mp || {}; this.si = d.si || 0; this.hoeL = d.hl || 1;
+                this.waterL = d.wl || 1;
                 this.petSt = d.ps || 0; this.exp = d.ex || 0; this.lvl = d.lv || 1;
                 this.sp = d.sp || 0; this.sk = d.sk || { gt: 0, sp: 0, hg: 0 };
                 this.qst = d.qs || null; this.tomWea = d.tw || 'clear';
@@ -79,6 +101,8 @@ const Inv = {
                 this.lifetimeMoney = d.lm || 0; this.lifetimeCrops = d.lc || 0;
                 this.items = d.it || { branch: 0, wildFruit: 0 };
                 this.activeEvent = d.ev || null;
+                this.cooked = d.ck || {};
+                this.villaPurchased = d.vp || false;
             }
         } catch (e) {}
         this.petN = 'Agus'; this.catN = 'Ujang';
@@ -92,6 +116,7 @@ const Inv = {
             if (typeof this.f[k][3] === 'undefined') this.f[k][3] = 0;
             if (typeof this.f[k].a === 'undefined') this.f[k].a = 0;
         });
+        Object.keys(RECIPES).forEach(k => { if (!this.cooked[k]) this.cooked[k] = 0; });
         if (this.s.fert === undefined) this.s.fert = 5;
         if (this.s.spr === undefined)  this.s.spr  = 0;
         if (this.s.jar === undefined)   this.s.jar  = 0;
@@ -100,6 +125,7 @@ const Inv = {
         if (!this.sk)  this.sk  = { gt: 0, sp: 0, hg: 0 };
         if (!this.qst) this.qst = { t: 'tomato', qt: 5, ql: 1, r: 100, d: 0 };
     },
+
     tick() {
         Object.keys(this.mp).forEach(k => this.mp[k] = Math.max(5, (CROPS[k].sp * (0.6 + Math.random() * 0.8)) | 0));
         const ev = DAILY_EVENTS[(Math.random() * DAILY_EVENTS.length) | 0];
@@ -110,8 +136,10 @@ const Inv = {
         if (ev.id === 'windfall') { this.m += 50; }
         this.si = (this.si + 1) % 4;
         this.wellUsed = false;
+        this.activeBuff = null; this.buffTimer = 0;
         this.save();
     },
+
     addExp(e) {
         this.exp += e;
         const nx = (Math.sqrt(this.exp / 50) | 0) + 1;
