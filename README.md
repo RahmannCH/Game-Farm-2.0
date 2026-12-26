@@ -1,345 +1,196 @@
-# 🌾 Farming Simulator 2.0 — Web Edition
+<p align="center">
+  <img src="docs/readme/readme-banner.svg" alt="Banner Farming Simulator 2.0, game pertanian top-down di browser" width="100%" />
+</p>
 
-> **🚀 Play Now (Live Demo):** [https://game-farm-2-0.vercel.app/](https://game-farm-2-0.vercel.app/)
+<h1 align="center">Farming Simulator 2.0</h1>
 
-**Farming Simulator 2.0** adalah game simulasi pertanian berbasis web yang dibangun sepenuhnya menggunakan **HTML5 Canvas**, **CSS3**, dan **JavaScript ES6** tanpa framework atau library eksternal. Game ini merupakan migrasi total dari Godot Engine ke platform web murni, menghadirkan pengalaman bermain yang imersif langsung di browser.
+<p align="center">
+  <strong>Game pertanian top-down yang langsung dimainkan di browser.</strong><br>
+  <em>Tanam, siram, panen, jual di pasar, beli benih dan alat di toko, lalu kembangkan ladangmu dari hari ke hari tanpa install.</em>
+</p>
 
----
+<p align="center">
+  <a href="https://game-farm-2-0.vercel.app/"><strong>Main Sekarang</strong></a> •
+  <a href="#cara-bermain">Cara Bermain</a> •
+  <a href="#sistem-pertanian">Sistem Pertanian</a> •
+  <a href="#menjalankan-lokal">Menjalankan Lokal</a> •
+  <a href="#status-dan-batasan">Status dan Batasan</a>
+</p>
 
-## 📸 Overview
+## Tentang
 
-Kamu berperan sebagai seorang petani yang mengelola ladang, bercocok tanam, berdagang di pasar, dan membangun kerajaan pertanian. Game ini menggabungkan mekanisme **RPG ringan** (level, skill, quest) dengan **simulasi pertanian real-time** yang memiliki sistem waktu, cuaca, dan musim.
+Farming Simulator 2.0 adalah game simulasi pertanian berbasis web dengan HTML5 Canvas, CSS, dan JavaScript tanpa framework. Pemain mengelola ladang, menanam lima jenis tanaman, berdagang di pasar, membeli benih dan alat, mengikuti quest, dan membuka skill sambil menghadapi siklus hari, cuaca, dan musim.
 
----
+Demo publik berjalan di [game-farm-2-0.vercel.app](https://game-farm-2-0.vercel.app/).
 
-## 🎮 Cara Bermain
+## Visualisasi
 
-### Kontrol Dasar
+![Gameplay Garden Farming Simulator 2.0 pada siang hari](docs/readme/01-gameplay-garden-day.svg)
+
+*Gameplay Garden pada siang hari segera sesudah masuk slot baru, dengan dunia, HUD, hotbar, dan minimap dalam satu layar.*
+
+![Layar judul dan pilihan slot Farming Simulator 2.0](docs/readme/02-title-slots.svg)
+
+*Mulai dari pilihan slot simpanan. Ketiga slot pada gambar ini masih kosong.*
+
+![Area Shop dan prompt Quest Board Farming Simulator 2.0 pada siang hari](docs/readme/03-shop-quest-board.svg)
+
+*Prompt Quest Board di depan bangunan Shop pada siang hari. Isi quest dan transaksi toko belum ditampilkan pada gambar ini.*
+
+![Area Market dan prompt interaksi Farming Simulator 2.0 pada siang hari](docs/readme/04-market-harvest-box.svg)
+
+*Prompt Market di depan bangunan pasar pada siang hari, titik interaksi untuk menjual hasil panen. Transaksi penjualan belum ditampilkan pada gambar ini.*
+
+![Panel Skill Tree Farming Simulator 2.0](docs/readme/05-skill-tree.svg)
+
+*Tiga skill pada Skill Tree dibuka dengan skill point. Save baru pada gambar ini belum punya skill point.*
+
+![Field Journal Farming Simulator 2.0 pada save baru](docs/readme/06-journal.svg)
+
+*Statistik progres tercatat di Field Journal, ditampilkan dari save baru yang masih bersih.*
+
+## Cara Bermain
+
+1. Buka [game-farm-2-0.vercel.app](https://game-farm-2-0.vercel.app/) dan pilih slot simpanan.
+2. Bergerak dengan W, A, S, D atau tombol panah.
+3. Pilih benih atau alat pada hotbar dengan tombol 1 sampai 9 atau scroll.
+4. Tekan Space pada plot untuk menanam, menyiram, memanen, atau berinteraksi dengan titik penting.
+5. Jual hasil panen di Market, beli benih dan alat di Shop, lalu periksa quest pada Quest Board.
+6. Tekan P untuk Skill Tree dan J untuk Field Journal. Tekan Escape untuk menutup menu.
 
 | Tombol | Aksi |
 |---|---|
-| `W / A / S / D` atau `Arrow Keys` | Gerakkan karakter |
-| `SPACE` | Aksi utama (tanam, panen, interaksi) |
-| `ESC` | Tutup semua menu |
-| `Q` | Buang item yang dipilih |
-| `1–9` | Pilih slot hotbar |
-| `Scroll Wheel` | Ganti item di hotbar |
+| W, A, S, D atau panah | Bergerak |
+| Space | Aksi utama dan interaksi |
+| 1 sampai 9 atau scroll | Memilih slot hotbar |
+| Q | Membuang item terpilih |
+| G | Teleport ke Garden |
+| F | Teleport ke Shop |
+| H | Teleport ke Market |
+| P | Membuka Skill Tree |
+| J | Membuka Field Journal |
+| Escape | Menutup menu |
 
-### Tombol Navigasi Cepat
+Kontrol di atas mengikuti README dan source yang diaudit. Sebagian alur lanjutan, seperti transaksi penuh dan panen sampai selesai, belum terverifikasi ujung ke ujung pada scouting demo.
 
-| Tombol | Tujuan |
-|---|---|
-| `G` | Teleport ke Garden (Ladang) |
-| `F` | Teleport ke Shop (Toko) |
-| `H` | Teleport ke Market (Pasar) |
-| `P` | Buka Skill Tree |
-| `J` | Buka Field Journal |
+## Sistem Pertanian
 
----
+Lima tanaman pada data aktif `js/data/Constants.js`:
 
-## 🌱 Sistem Pertanian
+| Tanaman | Harga beli | Harga jual dasar | Waktu tumbuh | Musim terbaik |
+|---|---:|---:|---:|---|
+| Tomato | 10g | 25g | 15 detik | Summer |
+| Rose | 50g | 120g | 35 detik | Spring |
+| Carrot | 5g | 12g | 10 detik | Winter |
+| Wheat | 20g | 55g | 25 detik | Summer |
+| Pumpkin | 100g | 300g | 50 detik | Autumn |
 
-### Jenis Tanaman (Crops)
+- Kualitas panen bertingkat Bronze, Silver, dan Gold dengan pengali harga berbeda. Penyiraman memengaruhi peluang kualitas yang lebih baik.
+- Tanaman yang ditanam pada musim terbaiknya tumbuh lebih cepat, dan sebaliknya di luar musim.
+- Hasil panen bisa diolah menjadi produk artisan, misalnya Tomato Paste, Rose Perfume, Carrot Cake, Artisan Bread, dan Pumpkin Soup.
+- Data resep masakan juga ada pada source, dari Tomato Soup sampai Pumpkin Pie, dengan efek stamina dan buff.
 
-| Tanaman | Harga Beli | Harga Jual | Waktu Tumbuh | Musim Terbaik |
-|---|---|---|---|---|
-| 🍅 Tomato | 10g | 25g | 15s | ☀️ Summer |
-| 🌹 Rose | 50g | 120g | 35s | 🌸 Spring |
-| 🥕 Carrot | 5g | 12g | 10s | ❄️ Winter |
-| 🌾 Wheat | 20g | 55g | 25s | ☀️ Summer |
-| 🎃 Pumpkin | 100g | 300g | 50s | 🍂 Autumn |
+## Dunia dan Sistem Game
 
-### Kualitas Panen
-Setiap hasil panen memiliki **3 tingkat kualitas** dengan multiplier harga:
-- ⬜ **Bronze (×1)** — Panen biasa
-- 🥈 **Silver (×2)** — Tanaman disiram cukup (`≥1 kali`)
-- 🥇 **Gold (×3)** — Tanaman disiram optimal (`≥3 kali`) + RNG
+### Peta dan Zona
 
-**Tips:** Gunakan skill **Green Thumb** untuk meningkatkan peluang Gold crop hingga 45%.
+- Tiga zona utama, Garden untuk ladang, Shop untuk benih dan alat, serta Market untuk menjual hasil panen.
+- Titik penting yang terlihat pada demo meliputi Quest Board, prompt Market, HUD, hotbar, minimap, dan prompt interaksi Space.
+- Sumur, NPC Agus si capybara, Ujang si kucing, dan pedagang keliling Bang Toyib dirancang sebagai bagian dunia dan ekonominya.
 
-### Siklus Pertumbuhan
-```
-[Seedling] → [Young] → [Mature] → [Harvestable]
-   0%            33%         66%          100%
-```
-Tanaman tumbuh **2× lebih cepat** jika ditanam di musim yang sesuai.
+### Waktu, Cuaca, dan Musim
 
----
+- Siklus terang dan gelap terlihat berjalan pada demo, dan jam game bergerak cepat.
+- Empat musim berurutan Spring, Summer, Autumn, Winter pada data source.
+- Cuaca harian dan delapan event harian pada data source, dari Tomato Boom sampai Drought Warning, memengaruhi harga, tanah, dan peluang panen.
 
-## 🗺️ Peta Dunia
+### Alat, Skill, dan Progres
 
-Peta game berukuran **4000×4000 pixel** dengan tiga zona utama:
+- Alat dasar meliputi water can, hoe, dan flashlight. Alat lanjutan pada data source meliputi fertilizer, sprinkler, preserve jar, dan composter.
+- Tiga skill pada Skill Tree, Green Thumb, Sprinter, dan Haggler, dibuka dengan skill point dari naik level.
+- Field Journal mencatat statistik seperti uang, panen, level, dan skill yang dibuka.
+- Formasi tanaman sejenis 3x3 dirancang memicu Giant Crop. Mekanik lanjutan seperti ini ada pada rancangan dan source, tetapi belum terverifikasi penuh lewat permainan sampai selesai.
 
-```
-┌────────────────────────────────────┐
-│  🏡 GARDEN AREA    │ Jalan Utama  │  🏪 SHOP
-│  (Ladang 6×5 plot) │──────────────│  (Beli benih & alat)
-│  Sumur, NPC Agus   │              │
-│                    │──────────────│  ⚖️ MARKET
-│                    │              │  (Jual hasil panen)
-└────────────────────────────────────┘
-```
+### Simpanan
 
-### Titik Penting di Peta
-- **💧 Sumur (Well)** — Pulihkan +15 Stamina sekali per hari
-- **📋 Quest Board** — Terima & setor quest harian
-- **🏪 Shop** — Beli benih, alat, dan upgrade hoe
-- **⚖️ Market** — Jual semua hasil panen & produk artisan
-- **🦛 Agus (Capybara)** — NPC helper di area garden
-- **🐱 Ujang (Cat)** — NPC pemberi buff Lucky Day di area toko
+- Progres disimpan otomatis ke `localStorage` browser per slot, dengan kunci berbentuk `ufs_save_slot_` diikuti nomor slot.
+- Membersihkan data browser akan menghapus progres. Tidak ada akun dan tidak ada simpanan server.
 
----
+## Teknologi
 
-## ⚙️ Sistem & Mekanik
-
-### 🕐 Sistem Waktu
-- Setiap hari game berlangsung selama **120 detik real-time** (2 menit)
-- Waktu ditampilkan format 24 jam (00:00 – 24:00)
-- Hari berakhir otomatis saat jam mencapai batas, memunculkan **Daily Summary**
-- **Sprinkler** aktif otomatis setiap jam 06:00 game time
-
-### 🌤️ Sistem Cuaca
-Cuaca berubah setiap hari dan memengaruhi gameplay:
-| Cuaca | Efek |
-|---|---|
-| ☀️ Clear | Normal |
-| 🌧️ Rain | Tanaman tersiram otomatis |
-| ⛈️ Storm | Air mengisi plot, efek petir, cahaya lebih gelap |
-
-### 🍂 Sistem Musim
-Terdapat **4 musim** yang berganti setiap hari:
-`Spring 🌸 → Summer ☀️ → Autumn 🍂 → Winter ❄️`
-
-Menanam di luar musim yang sesuai akan membuat tanaman tumbuh **2× lebih lambat**.
-
-### ⚡ Stamina
-- Stamina berkurang saat berjalan dan beraktivitas
-- Pulihkan stamina di **Sumur** (15 poin/hari) atau **makan hasil panen**
-- Saat stamina < 15: karakter melambat, muncul efek heartbeat & detak jantung
-
----
-
-## 🛠️ Alat & Mesin
-
-### Alat Utama (selalu tersedia)
-| Alat | Fungsi |
-|---|---|
-| 💧 Water Can | Siram tanaman (hemat stamina) |
-| ⛏️ Hoe | Panen tanaman |
-| 🔦 Flashlight | Perluas jangkauan cahaya di malam hari |
-
-### Alat Tambahan (beli di Shop)
-| Alat | Harga | Fungsi |
+| Bagian | Teknologi | Kegunaan |
 |---|---|---|
-| 🧪 Fertilizer | 5g | Pulihkan kesehatan tanah ke 100%, hapus rotation penalty |
-| 🚿 Sprinkler | 200g | Siram otomatis setiap pagi semua plot dalam radius |
-| 🏺 Preserve Jar | 300g | Ubah hasil panen jadi produk artisan (×2-3 harga) |
-| ♻️ Composter | 400g | Ubah 3 tanaman Bronze jadi 1 Fertilizer |
+| Rendering | HTML5 Canvas 2D | Dunia top-down, HUD, pencahayaan siang malam |
+| Logika | JavaScript | Engine, entitas, ekonomi, waktu, cuaca, UI |
+| Gaya | CSS | Antarmuka dan animasi menu |
+| Audio | Web Audio API dan file wav | Efek suara prosedural dan aset audio |
+| Penyimpanan | localStorage | Slot simpanan progres |
+| Deployment | Vercel | Hosting demo publik |
 
-### ⚒️ Iron Hoe Upgrade
-Beli di Shop seharga **500g** untuk membuka fitur **AoE Harvest 3×1** — panen sambil menahan `SPACE` untuk charge, lalu lepas di waktu yang tepat untuk **Perfect Harvest** (×2 yield).
+## Arsitektur
 
----
-
-## 🏭 Sistem Artisan
-
-Gunakan **Preserve Jar** untuk memproses hasil panen menjadi produk artisan dengan nilai jual lebih tinggi:
-
-| Produk | Bahan | Multiplier |
-|---|---|---|
-| 🥫 Tomato Paste | 🍅 Tomato | ×2.5 |
-| 🧪 Rose Perfume | 🌹 Rose | ×3.0 |
-| 🍰 Carrot Cake | 🥕 Carrot | ×2.0 |
-| 🍞 Artisan Bread | 🌾 Wheat | ×2.5 |
-| 🍲 Pumpkin Soup | 🎃 Pumpkin | ×2.0 |
-
----
-
-## 🌟 Sistem Skill Tree
-
-Dapatkan **Skill Point (SP)** dengan naik level. Gunakan SP untuk membuka skill:
-
-| Skill | Efek |
-|---|---|
-| 🌿 **Green Thumb** | +15% peluang Gold Crop |
-| 🏃 **Sprinter** | +10% kecepatan, -20% penggunaan stamina |
-| 💰 **Haggler** | +10% harga jual semua barang |
-
----
-
-## 📅 Event Harian
-
-Setiap hari baru memiliki **random event** yang memengaruhi ekonomi dan gameplay:
-
-| Event | Efek |
-|---|---|
-| 🍅 Tomato Boom | Harga Tomato ×2 |
-| 🌹 Rose Rush | Harga Rose ×2 |
-| 🌾 Bumper Harvest | +20% harga jual semua tanaman |
-| 🦠 Soil Blight | Semua kesehatan tanah berkurang |
-| 🍀 Lucky Day | +15% peluang Gold Crop hari ini |
-| 🛒 Merchant Arrival | Bang Toyib datang lebih awal |
-| 💨 Windfall | +50g ditemukan di jalan |
-| 🏜️ Drought Warning | Tanaman kehilangan air 2× lebih cepat |
-
----
-
-## 🤝 NPC & Karakter
-
-### 🦛 Agus (Capybara) — Pet Helper
-- Tinggal di area Garden
-- Aktifkan dengan memberinya 1 hasil panen Bronze
-- Saat aktif: otomatis mengambil item yang dijatuhkan dan menjualnya
-- Agus memiliki **level sendiri** (naik per 5 item dijual), multiplier harga naik seiring level
-
-### 🐱 Ujang (Cat) — Lucky Blesser
-- Tinggal di dekat area Shop
-- Interaksi sekali per hari untuk mendapat buff **Lucky Day** (+10% peluang Gold)
-
-### 🧕 Bang Toyib — Wandering Trader
-- Muncul secara acak antara pukul 10:00–14:00 game time
-- Membeli **semua** tanaman tertentu dengan harga **1.5×** harga pasar
-- Bangun kepercayaan (**Trust Level**): setelah 5 transaksi, dapatkan **diskon 20%** di Shop
-
----
-
-## 🌟 Sistem Giant Crop
-
-Tanam **9 tanaman sejenis** dalam formasi **3×3** di area garden. Jika semua tumbuh mature bersamaan, akan muncul **GIANT CROP** — satu entitas raksasa yang memberikan **+10 hasil Gold** sekaligus saat dipanen!
-
----
-
-## 📖 Field Journal
-
-Tekan `J` untuk membuka jurnal yang mencatat:
-- 💰 Total uang yang pernah diperoleh
-- 🌾 Total tanaman yang dipanen
-- 🦛 Level & EXP Agus
-- ⛏️ Hoe Proficiency (LV1–5)
-- 🤝 Trust level dengan Bang Toyib
-- 📊 Level & EXP pemain
-- 🌟 Skill yang sudah dibuka
-
----
-
-## 📂 Struktur Proyek
-
+```text
+index.html dan css/style.css
+  -> js/main.js memulai game
+  -> js/core/ untuk engine, input, waktu, cuaca, audio, dan event bus
+  -> js/data/Constants.js untuk tanaman, artisan, resep, event, dan simpanan
+  -> js/entities/ untuk pemain, tanaman, dan dekorasi
+  -> js/scenes/ untuk boot, farm, shop, dan market
+  -> js/ui/ dan js/world/ untuk HUD, menu, dan peta
+  -> localStorage untuk progres per slot
 ```
-Game 2.0/
-├── index.html              # Entry point & DOM structure
-├── css/
-│   └── style.css           # Seluruh styling UI & animasi
+
+Repo juga memuat beberapa file data dan manajer lama di akar `js/` serta `js/data/GameData.js` dan `js/data/SeedData.js` dengan nilai tanaman yang berbeda dari Constants. File itu dicatat sebagai sisa migrasi pada bagian status, bukan sumber angka README ini.
+
+## Struktur Direktori
+
+```text
+Game-Farm-2.0/
+├── index.html              # Titik masuk dan struktur DOM
+├── style.css               # Gaya tambahan di root
+├── css/                    # Gaya antarmuka game
 ├── js/
 │   ├── main.js             # Bootstrap game
-│   ├── core/
-│   │   ├── GameEngine.js   # Engine utama (canvas rendering, game loop, input)
-│   │   ├── AudioEngine.js  # Web Audio API synthesizer
-│   │   ├── AudioSynth.js   # Efek suara prosedural
-│   │   ├── SignalBus.js    # Event bus (Observer Pattern)
-│   │   ├── TimeManager.js  # Manajemen waktu & hari
-│   │   ├── Weather.js      # Sistem cuaca
-│   │   ├── Input.js        # Input handler keyboard & mouse
-│   │   └── Engine.js       # Abstraksi engine dasar
-│   ├── data/
-│   │   ├── Constants.js    # Data tanaman, event, inventori, save/load
-│   │   ├── GameData.js     # Data tambahan gameplay
-│   │   └── SeedData.js     # Data benih & definisi tanaman
-│   ├── entities/
-│   │   ├── Player.js       # Karakter pemain & movement
-│   │   ├── Crop.js         # Logika pertumbuhan tanaman
-│   │   ├── Plant.js        # Abstraksi entitas tanaman
-│   │   └── PalmTree.js     # Entitas pohon dekorasi
-│   ├── managers/
-│   │   ├── EconomyManager.js # Sistem harga & transaksi
-│   │   └── AudioManager.js   # Manajemen audio
-│   ├── scenes/
-│   │   ├── BootScene.js    # Layar loading & inisialisasi
-│   │   ├── FarmScene.js    # Scene utama pertanian
-│   │   ├── ShopScene.js    # UI toko
-│   │   └── MarketScene.js  # UI pasar
-│   ├── ui/
-│   │   └── UIManager.js    # Manajemen HUD, modal, toast
-│   └── world/
-│       └── Map.js          # Generasi & rendering peta dunia
-└── assets/
-    ├── images/             # Sprite sheet (player, crops, tileset)
-    └── audio/              # File audio pendukung
+│   ├── core/               # Engine, audio, input, waktu, cuaca
+│   ├── data/               # Constants, GameData, SeedData
+│   ├── entities/           # Pemain, tanaman, pohon
+│   ├── managers/           # Manajer ekonomi dan audio
+│   ├── scenes/             # Boot, farm, shop, market
+│   ├── ui/                 # HUD dan menu
+│   └── world/              # Peta dunia
+├── player_spritesheet.png.png
+├── *.wav                   # Aset audio
+└── README.md
 ```
 
----
+## Menjalankan Lokal
 
-## 💾 Sistem Save
+Game ini client-side dan tidak membutuhkan backend, database, atau environment variable.
 
-Game menggunakan **`localStorage`** untuk menyimpan progres secara otomatis. Data yang disimpan meliputi:
-- Uang & stamina
-- Inventori benih, hasil panen, dan alat
-- Level, EXP, dan skill yang dibuka
-- Quest aktif & cuaca esok hari
-- Progress NPC (Agus level, Trust Toyib, Hoe Proficiency)
-- Event harian aktif
+```bash
+git clone https://github.com/RahmannCH/Game-Farm-2.0.git
+cd Game-Farm-2.0
+python -m http.server 8000
+```
 
-> **Note:** Data tersimpan di browser. Membersihkan cache/localStorage akan mereset progres.
+Lalu buka `http://localhost:8000/`. Membuka `index.html` langsung dari file juga bisa dicoba, tetapi server statis lebih konsisten untuk aset dan audio. Gunakan browser modern dan keyboard untuk pengalaman penuh.
 
----
+Belum ada script test atau build pada repo yang diaudit.
 
-## 🏗️ Arsitektur Teknis
+## Status dan Batasan
 
-| Aspek | Detail |
-|---|---|
-| **Rendering** | HTML5 Canvas 2D dengan `requestAnimationFrame` |
-| **Game Loop** | Delta-time based, target 60 FPS |
-| **Audio** | Web Audio API (procedural synthesizer, tidak butuh file audio eksternal) |
-| **Komunikasi Modul** | Observer Pattern via `SignalBus` |
-| **Persistensi** | `localStorage` dengan serialisasi JSON |
-| **Pencahayaan** | Dual-canvas compositing untuk efek siang/malam dinamis |
-| **Collision** | AABB (Axis-Aligned Bounding Box) |
-| **Sortasi Render** | Y-sorting untuk depth illusion (isometric feel) |
+- Demo publik berjalan di Vercel pada domain game-farm-2-0.vercel.app.
+- Lokasi Garden, Shop, Market, HUD, hotbar, minimap, prompt Space, Skill Tree, Journal, dan siklus terang gelap terbukti terlihat pada scouting demo.
+- Transaksi shop, penjualan market, isi quest, dialog NPC, panen sampai selesai, musim lain, Giant Crop, dan level lanjutan belum terverifikasi ujung ke ujung pada audit ini.
+- Angka tanaman, artisan, resep, dan event mengikuti `js/data/Constants.js`. File data lama dengan nilai berbeda masih ada di repo dan perlu dibersihkan atau ditandai agar tidak membingungkan kontributor.
+- Klaim dukungan GitHub Pages dan Netlify pada README lama tidak dipertahankan. Deployment yang terverifikasi untuk README ini adalah Vercel.
+- Target frame rate tidak diklaim sebagai hasil ukur. Performa bergantung pada perangkat dan browser pemain.
+- Asal usul aset sprite dan audio perlu dipastikan pemiliknya sebelum lisensi repo dianggap mencakup seluruh aset.
 
----
+## Lisensi
 
-## 🚀 Menjalankan Lokal
+Kode Game-Farm-2.0 dirilis dengan [Lisensi MIT](LICENSE). Aset sprite dan audio pihak ketiga, bila ada, tidak tercakup lisensi tersebut.
 
-### Cara 1: Live Server (Direkomendasikan)
-1. Install ekstensi **Live Server** di VS Code
-2. Klik kanan `index.html` → **Open with Live Server**
+## Penutup
 
-### Cara 2: Langsung di Browser
-1. Buka folder `Game 2.0`
-2. Double-click `index.html`
-
-> ⚠️ Beberapa fitur audio memerlukan browser modern (Chrome, Firefox, Edge).
-
----
-
-## 🌐 Deployment
-
-Game ini **100% client-side** — tidak butuh backend atau database.
-
-| Platform | Status |
-|---|---|
-| ✅ **Vercel** | [https://game-farm-2-0.vercel.app/](https://game-farm-2-0.vercel.app/) |
-| ✅ GitHub Pages | Fully supported |
-| ✅ Netlify | Fully supported |
-| ✅ Static Hosting | Semua hosting statis |
-
----
-
-## 🔧 Teknologi yang Digunakan
-
-- **HTML5** — Struktur & Canvas
-- **CSS3** — Styling, animasi UI, efek glassmorphism
-- **JavaScript ES6** — Game logic, OOP, module pattern
-- **Web Audio API** — Synthesizer audio prosedural
-- **localStorage API** — Persistensi data
-- **requestAnimationFrame** — Game loop yang halus
-
----
-
-## 👨‍💻 Author
-
-**Rahman CH** | Game 2.0 — Web Farming Simulator  
-*Migrasi penuh dari Godot Engine ke Pure Web Stack*
-
----
-
-*"From engine to browser — no framework, no limits."*
+Dibuat oleh [Rahman CH](https://github.com/RahmannCH).
